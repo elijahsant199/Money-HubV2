@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Money Hub</title>
+<style>
+:root{
+ --bg:#0b0f18;
+ --card:#111827;
+ --neon:#2fffa3;
+ --text:#ffffff;
+ --sub:#94a3b8;
+ --red:#ff5c5c;
+}
+
+body{
+ font-family:system-ui, -apple-system, Arial;
+ background:var(--bg);
+ color:var(--text);
+ margin:0;
+}
+
+.container{
+ max-width:1000px;
+ margin:auto;
+ padding:18px;
+}
+
+.neon{color:var(--neon);text-shadow:0 0 6px rgba(47,255,163,.6)}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr;
+ gap:16px;
+}
+
+@media(min-width:900px){
+ .grid{grid-template-columns:1fr 1fr}
+}
+
+.card{
+ background:var(--card);
+ border-radius:18px;
+ padding:18px;
+ margin-bottom:14px;
+}
+
+.big{font-size:32px;font-weight:bold}
+
+.row{display:flex;justify-content:space-between;margin:8px 0}
+
+button{
+ padding:12px 14px;
+ border:none;
+ border-radius:12px;
+ background:var(--neon);
+ color:black;
+ font-weight:bold;
+}
+
+.secondary{
+ background:#0b0f18;
+ color:var(--neon);
+ border:1px solid var(--neon);
+}
+
+input,select{
+ width:100%;
+ padding:11px;
+ margin:8px 0;
+ border-radius:12px;
+ border:1px solid #1f2937;
+ background:#0b0f18;
+ color:white;
+}
+
+.income{color:var(--neon)}
+.expense{color:var(--red)}
+
+.tabs{display:flex;gap:10px;margin-bottom:14px}
+.tabs button{flex:1}
+
+.item{padding:10px 0;border-bottom:1px solid #1f2937}
+
+.actions{
+ display:flex;
+ gap:10px;
+ margin:10px 0;
+}
+
+.iconBtn{
+ background:none;
+ border:1px solid var(--neon);
+ color:var(--neon);
+ padding:6px 10px;
+ border-radius:10px;
+}
+
+</style>
+</head>
+<body>
+<div class='container'>
+<h2>Money Hub</h2>
+
+<div class='tabs'>
+<button class='secondary' onclick="show('dash')">Dashboard</button>
+<button class='secondary' onclick="show('act')">Activity</button>
+<button class='secondary' onclick="show('goals')">Goals</button>
+<button class='secondary' onclick="show('set')">Settings</button>
+</div>
+
+<div id='dash'>
+
+<div class='grid'>
+<div class='card'>
+<div class='big neon' id='leftBox'>$0</div>
+<div style='color:var(--sub)'>Safe to Spend</div>
+</div>
+
+<div class='card'>
+<div class='row'><span>Income</span><span id='incBox' class='income'>$0</span></div>
+<div class='row'><span>Spent</span><span id='expBox' class='expense'>$0</span></div>
+<div class='row'><span>Bills</span><span id='billBox'>$0</span></div>
+</div>
+</div>
+
+<div class='actions'>
+<button onclick="toggleLog('Income')">Money Log</button>
+<button onclick="openPaycheck()">Add Paycheck</button>
+<button onclick="toggleLog('Expense')">Add Expense</button>
+</div>
+
+<div class='card'>
+<h4>Recent</h4>
+<div id='recent'></div>
+</div>
+</div>
+
+<div id='act' class='card' style='display:none'>
+<h3>Activity</h3>
+<div id='hist'></div>
+</div>
+
+<div id='goals' class='card' style='display:none'>
+<h3>Goals & Payments</h3>
+<input id='gName' placeholder='Name'/>
+<input id='gTarget' type='number' placeholder='Target Amount'/>
+<select id='gMode'><option value='off'>Do not affect safe to spend</option><option value='on'>Subtract from safe to spend</option></select>
+<button onclick='addGoal()'>Create Goal</button>
+<div id='goalList'></div>
+</div>
+
+<div id='set' class='card' style='display:none'>
+<h3>Monthly Bills</h3>
+<input id='billTotal' placeholder='Total Monthly Bills'/>
+<button onclick='saveBills()'>Save Bills</button>
+</div>
+
+<div id='log' class='card' style='display:none'>
+<h3 id='logTitle'></h3>
+<input id='amt' type='number' placeholder='Amount'/>
+<select id='cat'>
+<option>Mandatory</option>
+<option>Fun</option>
+<option>Bills</option>
+<option>Gas</option>
+<option>Food</option>
+<option>Other</option>
+</select>
+<input id='note' placeholder='Note'/>
+<button onclick='saveEntry()'>Save</button>
+</div>
+
+</div>
+
+<script>
+function load(){return JSON.parse(localStorage.getItem('hub2')||'{"e":[],"b":0,"g":[]}')}
+function save(d){localStorage.setItem('hub2',JSON.stringify(d))}
+
+let editId=null;
+
+function show(id){['dash','act','goals','set','log'].forEach(x=>document.getElementById(x).style.display='none');document.getElementById(id).style.display='block';render()}
+
+function toggleLog(t){
+ if(log.style.display=='block'){log.style.display='none';return}
+ editId=null;logTitle.innerText=t;log.style.display='block'
+}
+
+function openPaycheck(){toggleLog('Income');note.value='Paycheck'}
+
+function saveEntry(){
+let d=load();
+let obj={t:logTitle.innerText,a:+amt.value,c:cat.value,n:note.value,date:new Date().toLocaleDateString()};
+
+if(editId!=null)d.e[editId]=obj;
+else d.e.push(obj);
+
+save(d);amt.value='';note.value='';show('act');
+}
+
+function editEntry(i){
+let d=load();let x=d.e[i];editId=i;
+logTitle.innerText=x.t;amt.value=x.a;cat.value=x.c;note.value=x.n;log.style.display='block'
+}
+
+function delEntry(i){let d=load();d.e.splice(i,1);save(d);render()}
+
+function saveBills(){let d=load();d.b=+billTotal.value;save(d);render()}
+
+function addGoal(){
+let d=load();
+d.g.push({n:gName.value,t:+gTarget.value,p:0,m:gMode.value});
+save(d);gName.value='';gTarget.value='';render()
+}
+
+function payGoal(i){let v=+prompt('Payment amount');let d=load();d.g[i].p+=v;save(d);render()}
+
+function render(){
+let d=load();
+let inc=d.e.filter(x=>x.t=='Income').reduce((s,x)=>s+x.a,0);
+let exp=d.e.filter(x=>x.t=='Expense').reduce((s,x)=>s+x.a,0);
+let goalSub=d.g.filter(x=>x.m=='on').reduce((s,x)=>s+(x.t-x.p),0);
+let left=inc-exp-d.b-goalSub;
+
+leftBox.innerText='$'+left;
+incBox.innerText='$'+inc;
+expBox.innerText='$'+exp;
+billBox.innerText='$'+d.b;
+billTotal.value=d.b;
+
+recent.innerHTML=d.e.slice(-5).reverse().map(x=>
+`<div class='item ${x.t=='Income'?'income':'expense'}'>${x.n||x.c} $${x.a}</div>`).join('');
+
+hist.innerHTML=d.e.map((x,i)=>
+`<div class='item ${x.t=='Income'?'income':'expense'}'>
+${x.date} • ${x.t} $${x.a} • ${x.c} ${x.n}
+<div class='actions'>
+<button class='iconBtn' onclick='editEntry(${i})'>Edit</button>
+<button class='iconBtn' onclick='delEntry(${i})'>Delete</button>
+</div></div>`).reverse().join('');
+
+goalList.innerHTML=d.g.map((x,i)=>
+`<div class='item'>
+<b>${x.n}</b> $${x.p}/$${x.t}
+<div class='actions'>
+<button onclick='payGoal(${i})'>Add Payment</button>
+</div></div>`).join('');
+}
+
+render();
+</script>
+</body>
+</html>
